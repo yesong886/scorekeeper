@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: scorekeeper
+    runtime: node
+    plan: free
+    buildCommand: cd server && npm install
+    startCommand: cd server && node server.js
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      # Upstash Redis 配置（在 Render 控制台填入真实值，不要写死在这里）
+      - key: UPSTASH_REDIS_REST_URL
+        sync: false
+      - key: UPSTASH_REDIS_REST_TOKEN
+        sync: false

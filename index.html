@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f172a">
+<title>多人计分器</title>
+
+<!-- PWA -->
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<meta name="apple-mobile-web-app-title" content="计分器">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    background: #0f172a;
+    color: #e2e8f0;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  header {
+    flex: 0 0 auto;
+    padding: calc(env(safe-area-inset-top) + 10px) 16px 10px;
+    text-align: center;
+    font-size: 17px;
+    font-weight: 700;
+    background: #0f172a;
+    border-bottom: 1px solid #1e293b;
+  }
+  header .round-badge {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 600;
+    color: #93c5fd;
+    background: #1e3a8a33;
+    border: 1px solid #1e40af;
+    border-radius: 20px;
+    padding: 2px 10px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+  main {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 12px 12px 8px;
+  }
+  .player-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #1e293b;
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.25);
+  }
+  .player-info { flex: 1 1 auto; min-width: 0; }
+  .player-name {
+    font-size: 16px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .player-total {
+    font-size: 13px;
+    color: #94a3b8;
+    margin-top: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+  .player-total b { font-size: 14px; }
+  .pos { color: #4ade80; }
+  .neg { color: #f87171; }
+  .zero { color: #94a3b8; }
+  .delta-wrap {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .sign-btn {
+    flex: 0 0 auto;
+    width: 44px;
+    height: 48px;
+    border-radius: 12px;
+    border: 1.5px solid #475569;
+    background: #0f172a;
+    color: #94a3b8;
+    font-size: 20px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: .12s;
+  }
+  .sign-btn.pos { color: #4ade80; border-color: #166534; background: #052e16; }
+  .sign-btn.neg { color: #f87171; border-color: #7f1d1d; background: #2a0a0a; }
+  .sign-btn:active { transform: scale(.94); }
+  .delta-input {
+    width: 76px;
+    height: 48px;
+    flex: 0 0 auto;
+    padding: 0 8px;
+    border-radius: 12px;
+    border: 1.5px solid #475569;
+    background: #0f172a;
+    color: #e2e8f0;
+    font-size: 20px;
+    font-weight: 600;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .delta-input:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px #2563eb44;
+  }
+  .delta-input::-webkit-outer-spin-button,
+  .delta-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .del-btn {
+    flex: 0 0 auto;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    border: 1px solid #475569;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .del-btn:active { background: #334155; }
+  .empty {
+    color: #64748b;
+    text-align: center;
+    padding: 40px 16px;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  .section-title {
+    font-size: 13px;
+    color: #94a3b8;
+    margin: 18px 4px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .add-row { display: flex; gap: 10px; }
+  .add-row input {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 200px;
+    height: 48px;
+    padding: 0 14px;
+    border-radius: 12px;
+    border: 1.5px solid #475569;
+    background: #1e293b;
+    color: #e2e8f0;
+    font-size: 16px;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .add-row input:focus { outline: none; border-color: #2563eb; }
+  .add-row button {
+    flex: 1 1 auto;
+    min-width: 96px;
+    height: 52px;
+    padding: 0 22px;
+    border-radius: 12px;
+    border: none;
+    background: #2563eb;
+    color: #fff;
+    font-size: 17px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .add-row button:active { background: #1d4ed8; transform: scale(.97); }
+  .quick-player-bar {
+    display: flex;
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .quick-player-bar button {
+    flex: 1 1 0;
+    height: 46px;
+    border-radius: 12px;
+    border: 1.5px solid #475569;
+    background: #1e293b;
+    color: #e2e8f0;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .quick-player-bar button:active { background: #334155; }
+  #btnQuickAdd { color: #4ade80; border-color: #166534; }
+  #btnQuickRemove { color: #f87171; border-color: #7f1d1d; }
+  .history-item {
+    border-left: 3px solid #2563eb;
+    padding: 8px 12px;
+    margin-bottom: 8px;
+    background: #1e293b;
+    border-radius: 0 10px 10px 0;
+    font-size: 14px;
+  }
+  .history-item .h-title {
+    color: #94a3b8;
+    font-size: 12px;
+    margin-bottom: 4px;
+  }
+  .history-item .h-scores span {
+    display: inline-block;
+    margin: 2px 12px 2px 0;
+    font-variant-numeric: tabular-nums;
+  }
+  footer {
+    flex: 0 0 auto;
+    background: #0f172a;
+    border-top: 1px solid #1e293b;
+    padding: 10px 12px calc(env(safe-area-inset-bottom) + 10px);
+    display: flex;
+    gap: 10px;
+  }
+  .sum-badge {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0 14px;
+    border-radius: 12px;
+    background: #1e293b;
+    min-width: 76px;
+  }
+  .sum-badge .label { font-size: 11px; color: #94a3b8; }
+  .sum-badge .value {
+    font-size: 20px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .commit-btn {
+    flex: 1 1 auto;
+    height: 56px;
+    border-radius: 14px;
+    border: none;
+    background: #2563eb;
+    color: #fff;
+    font-size: 17px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: .15s;
+  }
+  .commit-btn:active { transform: scale(.97); background: #1d4ed8; }
+  .commit-btn:disabled { background: #334155; color: #64748b; }
+  .secondary-bar {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .secondary-bar button {
+    flex: 1 1 0;
+    height: 44px;
+    border-radius: 12px;
+    border: 1px solid #475569;
+    background: transparent;
+    color: #cbd5e1;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .secondary-bar button:active { background: #1e293b; }
+  .secondary-bar button.danger { color: #fca5a5; border-color: #7f1d1d; }
+  .secondary-bar button.danger:active { background: #7f1d1d33; }
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(env(safe-area-inset-bottom) + 90px);
+    transform: translateX(-50%) translateY(10px);
+    background: #1e293b;
+    border: 1px solid #475569;
+    padding: 10px 18px;
+    border-radius: 12px;
+    font-size: 14px;
+    opacity: 0;
+    pointer-events: none;
+    transition: .25s;
+    z-index: 99;
+    max-width: 90%;
+    text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.err { border-color: #dc2626; color: #fca5a5; }
+  .ad-slot {
+    flex: 0 0 auto;
+    padding: 5px 12px 6px;
+    background: #172033;
+    border-bottom: 1px solid #1e293b;
+    text-align: center;
+    font-size: 12px;
+    line-height: 1.45;
+    color: #94a3b8;
+  }
+  .ad-slot .ad-line1 {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ad-slot .ad-tag {
+    display: inline-block;
+    font-size: 9px;
+    color: #64748b;
+    border: 1px solid #334155;
+    border-radius: 3px;
+    padding: 0 4px;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+  .ad-slot .ad-main {
+    font-weight: 600;
+    color: #cbd5e1;
+    vertical-align: middle;
+  }
+  .ad-slot .ad-phone {
+    display: block;
+    margin-top: 2px;
+    color: #4ade80;
+    font-weight: 700;
+    text-decoration: none;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  .ad-slot .ad-phone:active { opacity: .7; }
+
+  /* ===== 房间入口页 ===== */
+  .lobby {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: #0f172a;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    padding-top: calc(env(safe-area-inset-top) + 24px);
+    padding-bottom: calc(env(safe-area-inset-bottom) + 24px);
+    overflow-y: auto;
+  }
+  .lobby.hidden { display: none; }
+  .lobby .brand {
+    font-size: 26px;
+    font-weight: 800;
+    margin-bottom: 4px;
+    text-align: center;
+  }
+  .lobby .brand-sub {
+    font-size: 14px;
+    color: #94a3b8;
+    margin-bottom: 28px;
+    text-align: center;
+  }
+  .lobby-card {
+    width: 100%;
+    max-width: 380px;
+    background: #1e293b;
+    border-radius: 18px;
+    padding: 20px;
+    box-shadow: 0 8px 30px rgba(0,0,0,.35);
+    margin-bottom: 16px;
+  }
+  .lobby-card h3 {
+    margin: 0 0 14px;
+    font-size: 16px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .lobby-card h3 .dot {
+    width: 8px; height: 8px; border-radius: 50%; background: #2563eb;
+  }
+  .lobby-card h3 .dot.green { background: #4ade80; }
+  .lobby-field {
+    margin-bottom: 12px;
+  }
+  .lobby-field label {
+    display: block;
+    font-size: 12px;
+    color: #94a3b8;
+    margin-bottom: 6px;
+  }
+  .lobby-field input {
+    width: 100%;
+    height: 50px;
+    padding: 0 14px;
+    border-radius: 12px;
+    border: 1.5px solid #475569;
+    background: #0f172a;
+    color: #e2e8f0;
+    font-size: 17px;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .lobby-field input:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px #2563eb44; }
+  .lobby-field input.room-no {
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: 4px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .lobby-btn {
+    width: 100%;
+    height: 52px;
+    border-radius: 12px;
+    border: none;
+    background: #2563eb;
+    color: #fff;
+    font-size: 17px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 4px;
+  }
+  .lobby-btn:active { transform: scale(.98); background: #1d4ed8; }
+  .lobby-btn.green { background: #16a34a; }
+  .lobby-btn.green:active { background: #15803d; }
+  .lobby-btn:disabled { background: #334155; color: #64748b; }
+  .lobby-err {
+    color: #fca5a5;
+    font-size: 13px;
+    min-height: 18px;
+    margin-top: 8px;
+    text-align: center;
+  }
+  .lobby-hint {
+    font-size: 12px;
+    color: #64748b;
+    margin-top: 8px;
+    text-align: center;
+    line-height: 1.5;
+  }
+
+  /* 房间信息条 */
+  .room-bar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 14px;
+    background: #172033;
+    border-bottom: 1px solid #1e293b;
+    font-size: 12px;
+    color: #94a3b8;
+  }
+  .room-bar .room-id { color: #93c5fd; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .room-bar .conn {
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .room-bar .conn .dot {
+    width: 7px; height: 7px; border-radius: 50%; background: #f87171;
+  }
+  .room-bar .conn.online .dot { background: #4ade80; }
+  .room-bar .leave-btn {
+    border: 1px solid #475569; background: transparent; color: #cbd5e1;
+    border-radius: 8px; padding: 3px 10px; font-size: 12px; cursor: pointer;
+  }
+  .room-bar .leave-btn:active { background: #334155; }
+</style>
+</head>
+<body>
+  <!-- 房间入口页 -->
+  <div class="lobby" id="lobby">
+    <div class="brand">多人计分器</div>
+    <div class="brand-sub">创建房间或输入房间号，多人实时同步</div>
+
+    <div class="lobby-card">
+      <h3><span class="dot"></span>创建新房间</h3>
+      <div class="lobby-field">
+        <label>房间密码（可选，留空则无需密码）</label>
+        <input type="text" id="createPwd" placeholder="设置密码" maxlength="20" autocomplete="off">
+      </div>
+      <button class="lobby-btn green" id="btnCreate">创建房间</button>
+    </div>
+
+    <div class="lobby-card">
+      <h3><span class="dot green"></span>进入已有房间</h3>
+      <div class="lobby-field">
+        <label>房间号</label>
+        <input type="text" id="joinRoomNo" class="room-no" placeholder="6 位数字" inputmode="numeric" maxlength="6" autocomplete="off">
+      </div>
+      <div class="lobby-field">
+        <label>房间密码（如房间设置了密码）</label>
+        <input type="text" id="joinPwd" placeholder="输入密码" maxlength="20" autocomplete="off">
+      </div>
+      <button class="lobby-btn" id="btnJoin">进入房间</button>
+    </div>
+
+    <div class="lobby-err" id="lobbyErr"></div>
+    <div class="lobby-hint">房间号可分享给朋友，同一房间内所有人分数实时同步</div>
+  </div>
+
+  <header>
+    多人计分器<span class="round-badge" id="roundNo">第 1 局</span>
+  </header>
+
+  <div class="room-bar" id="roomBar" style="display:none">
+    <span>房间 <span class="room-id" id="roomIdShow">------</span></span>
+    <span class="conn" id="connStatus"><span class="dot"></span><span id="connText">连接中</span></span>
+    <button class="leave-btn" id="btnLeave">退出</button>
+  </div>
+
+  <div class="ad-slot">
+    <div class="ad-line1"><span class="ad-tag">广告</span><span class="ad-main">专业弱电 · 交通设施</span></div>
+    <a class="ad-phone" id="adPhone" href="tel:13350356002">电话（微信）：13350356002</a>
+  </div>
+
+  <main>
+    <div id="players"></div>
+    <div id="emptyHint" class="empty">还没有玩家<br>在下方添加吧 👇</div>
+
+    <div class="section-title"><span>添加玩家</span></div>
+    <div class="add-row">
+      <input type="text" id="newName" placeholder="输入名字" maxlength="20" enterkeyhint="done">
+      <button id="btnAdd">添加</button>
+    </div>
+
+    <div class="quick-player-bar">
+      <button id="btnQuickAdd">＋ 增加玩家</button>
+      <button id="btnQuickRemove">－ 减少玩家</button>
+    </div>
+
+    <div class="section-title">
+      <span>历史记录</span>
+      <span id="historyCount" style="font-size:12px"></span>
+    </div>
+    <div id="history"></div>
+
+    <div class="secondary-bar">
+      <button id="btnClearDeltas">清空输入</button>
+      <button id="btnNewRound">新开局</button>
+      <button class="danger" id="btnResetAll">全部清零</button>
+    </div>
+  </main>
+
+  <footer>
+    <div class="sum-badge">
+      <span class="label">本局合计</span>
+      <span class="value zero" id="sumValue">0</span>
+    </div>
+    <button class="commit-btn" id="btnCommit">结算本局</button>
+  </footer>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+  const API_BASE = "";
+  const WS_URL = (function () {
+    const proto = location.protocol === "https:" ? "wss:" : "ws:";
+    const host = API_BASE ? API_BASE.replace(/^https?:/, "").replace(/\/$/, "") : location.host;
+    return proto + "//" + host + "/ws";
+  })();
+
+  let state = { players: [], roundNo: 1, history: [] };
+  let roomId = null;
+  let roomPwd = null;
+  let ws = null;
+  let connected = false;
+  let suppressSend = false;
+
+  const $ = (id) => document.getElementById(id);
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+  // ---------- 房间入口 ----------
+  function showLobby() { $("lobby").classList.remove("hidden"); }
+  function hideLobby() { $("lobby").classList.add("hidden"); }
+  function lobbyErr(msg) { $("lobbyErr").textContent = msg || ""; }
+
+  async function createRoom() {
+    lobbyErr("");
+    const pwd = $("createPwd").value.trim();
+    const btn = $("btnCreate"); btn.disabled = true;
+    try {
+      const resp = await fetch(API_BASE + "/api/rooms", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: pwd || null }),
+      });
+      const data = await resp.json();
+      if (!data.ok) throw new Error(data.error || "创建失败");
+      enterRoom(data.roomId, pwd || null);
+    } catch (e) {
+      lobbyErr("创建失败：" + e.message);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function joinRoom() {
+    lobbyErr("");
+    const rid = $("joinRoomNo").value.trim();
+    const pwd = $("joinPwd").value.trim();
+    if (!/^\d{4,8}$/.test(rid)) return lobbyErr("请输入正确的房间号");
+    const btn = $("btnJoin"); btn.disabled = true;
+    try {
+      const resp = await fetch(API_BASE + "/api/rooms/" + rid + "/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: pwd || null }),
+      });
+      const data = await resp.json();
+      if (!data.ok) {
+        if (data.needPassword) return lobbyErr("密码错误，请重新输入");
+        return lobbyErr(data.error || "进入失败");
+      }
+      enterRoom(rid, pwd || null);
+    } catch (e) {
+      lobbyErr("进入失败：" + e.message);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function enterRoom(rid, pwd) {
+    roomId = rid; roomPwd = pwd;
+    hideLobby();
+    $("roomBar").style.display = "flex";
+    $("roomIdShow").textContent = rid;
+    try { localStorage.setItem("scorekeeper_last_room", JSON.stringify({ rid, pwd })); } catch (e) {}
+    connectWS();
+  }
+
+  function leaveRoom() {
+    if (!confirm("退出当前房间？")) return;
+    try { localStorage.removeItem("scorekeeper_last_room"); } catch (e) {}
+    if (ws) { try { ws.close(); } catch (e) {} ws = null; }
+    roomId = null; roomPwd = null; connected = false;
+    state = { players: [], roundNo: 1, history: [] };
+    $("roomBar").style.display = "none";
+    showLobby();
+    lobbyErr("");
+  }
+
+  // ---------- WebSocket ----------
+  let reconnectTimer = null;
+  function connectWS() {
+    if (!roomId) return;
+    setConn(false, "连接中");
+    try { ws = new WebSocket(WS_URL); } catch (e) { setConn(false, "连接失败"); scheduleReconnect(); return; }
+
+    ws.onopen = () => {
+      ws.send(JSON.stringify({ type: "join", roomId, password: roomPwd }));
+    };
+    ws.onmessage = (ev) => {
+      let msg; try { msg = JSON.parse(ev.data); } catch (e) { return; }
+      if (msg.type === "state") {
+        suppressSend = true;
+        state = normalizeState(msg.state);
+        render();
+        suppressSend = false;
+        setConn(true, "已连接");
+      } else if (msg.type === "error") {
+        setConn(false, msg.error || "错误");
+        toast(msg.error || "同步出错", true);
+      }
+    };
+    ws.onclose = () => {
+      setConn(false, "已断开");
+      scheduleReconnect();
+    };
+    ws.onerror = () => { setConn(false, "连接异常"); };
+  }
+  function scheduleReconnect() {
+    if (!roomId) return;
+    clearTimeout(reconnectTimer);
+    reconnectTimer = setTimeout(() => { if (roomId) connectWS(); }, 2000);
+  }
+  function setConn(online, text) {
+    connected = online;
+    const el = $("connStatus");
+    if (el) {
+      el.classList.toggle("online", online);
+      $("connText").textContent = text;
+    }
+  }
+
+  function pushState() {
+    if (suppressSend || !ws || ws.readyState !== WebSocket.OPEN) return;
+    const clean = {
+      players: state.players.map((p) => ({ id: p.id, name: p.name, total: p.total })),
+      roundNo: state.roundNo,
+      history: state.history,
+    };
+    ws.send(JSON.stringify({ type: "update", state: clean }));
+  }
+
+  function normalizeState(s) {
+    s = s || {};
+    const localDeltas = {};
+    state.players.forEach((p) => { if (p._delta) localDeltas[p.id] = p._delta; });
+    const players = (Array.isArray(s.players) ? s.players : []).map((p) => ({
+      id: p.id, name: p.name, total: p.total,
+      _delta: localDeltas[p.id] || "",
+    }));
+    return {
+      players,
+      roundNo: s.roundNo || 1,
+      history: Array.isArray(s.history) ? s.history : [],
+    };
+  }
+
+  function render() {
+    renderPlayers();
+    renderSum();
+    renderHistory();
+    $("roundNo").textContent = "第 " + state.roundNo + " 局";
+  }
+
+  function renderPlayers() {
+    const box = $("players"); box.innerHTML = "";
+    if (state.players.length === 0) { $("emptyHint").style.display = "block"; return; }
+    $("emptyHint").style.display = "none";
+    state.players.forEach((p) => {
+      const card = document.createElement("div"); card.className = "player-card";
+
+      const info = document.createElement("div"); info.className = "player-info";
+      const nameEl = document.createElement("div"); nameEl.className = "player-name"; nameEl.textContent = p.name;
+      const totalEl = document.createElement("div"); totalEl.className = "player-total";
+      totalEl.innerHTML = '累计 <b class="' + scoreClass(p.total) + '">' + (p.total > 0 ? "+" : "") + p.total + "</b>";
+      info.appendChild(nameEl); info.appendChild(totalEl);
+
+      const deltaInput = document.createElement("input");
+      deltaInput.className = "delta-input";
+      deltaInput.type = "text";
+      deltaInput.inputMode = "text";
+      deltaInput.placeholder = "分数";
+      deltaInput.value = p._delta || "";
+      deltaInput.setAttribute("autocomplete", "off");
+      deltaInput.addEventListener("input", () => {
+        let v = deltaInput.value.replace(/[^0-9.\-]/g, "");
+        if (v !== deltaInput.value) deltaInput.value = v;
+        p._delta = v;
+        updateSignBtn();
+        renderSum();
+      });
+      deltaInput.addEventListener("focus", () => {
+        setTimeout(() => card.scrollIntoView({ block: "center", behavior: "smooth" }), 250);
+      });
+
+      const signBtn = document.createElement("button");
+      signBtn.className = "sign-btn";
+      signBtn.type = "button";
+      function updateSignBtn() {
+        const v = parseFloat(p._delta);
+        if (!isNaN(v) && v < 0) { signBtn.textContent = "－"; signBtn.className = "sign-btn neg"; }
+        else { signBtn.textContent = "＋"; signBtn.className = "sign-btn pos"; }
+      }
+      updateSignBtn();
+      signBtn.addEventListener("click", () => {
+        let v = deltaInput.value.replace(/[^0-9.\-]/g, "");
+        if (v.startsWith("-")) {
+          v = v.slice(1);
+        } else {
+          if (v === "" || v === "0") v = "0";
+          v = "-" + v;
+        }
+        deltaInput.value = v;
+        p._delta = v;
+        updateSignBtn();
+        renderSum();
+      });
+
+      const deltaWrap = document.createElement("div");
+      deltaWrap.className = "delta-wrap";
+      deltaWrap.appendChild(signBtn);
+      deltaWrap.appendChild(deltaInput);
+
+      const delBtn = document.createElement("button");
+      delBtn.className = "del-btn"; delBtn.textContent = "✕";
+      delBtn.addEventListener("click", () => removePlayer(p.id));
+
+      card.appendChild(info); card.appendChild(deltaWrap); card.appendChild(delBtn);
+      box.appendChild(card);
+    });
+  }
+
+  function scoreClass(v) { return v > 0 ? "pos" : v < 0 ? "neg" : "zero"; }
+
+  function currentDeltas() {
+    const map = {};
+    state.players.forEach((p) => { const v = parseFloat(p._delta); map[p.id] = isNaN(v) ? 0 : v; });
+    return map;
+  }
+  function renderSum() {
+    const deltas = currentDeltas(); let sum = 0;
+    Object.values(deltas).forEach((v) => (sum += v));
+    sum = round2(sum);
+    const el = $("sumValue");
+    el.textContent = (sum > 0 ? "+" : "") + sum;
+    el.className = "value " + (sum === 0 ? "pos" : "neg");
+    $("btnCommit").disabled = false;
+  }
+  function round2(n) { return Math.round(n * 100) / 100; }
+
+  function addPlayer() {
+    const input = $("newName"); const name = input.value.trim();
+    if (!name) return toast("请输入名字", true);
+    if (state.players.some((p) => p.name === name)) return toast("名字重复了", true);
+    state.players.push({ id: uid(), name, total: 0 });
+    input.value = ""; pushState(); render(); toast("已添加：" + name);
+  }
+  function removePlayer(id) {
+    const p = state.players.find((x) => x.id === id); if (!p) return;
+    if (!confirm("确定移除玩家「" + p.name + "」吗？\n累计分 " + p.total + " 将一并移除")) return;
+    state.players = state.players.filter((x) => x.id !== id); pushState(); render(); toast("已移除：" + p.name);
+  }
+  function commitRound() {
+    if (state.players.length === 0) return toast("还没有玩家", true);
+    const deltas = currentDeltas(); let sum = 0;
+    Object.values(deltas).forEach((v) => (sum += v)); sum = round2(sum);
+    if (sum !== 0) return toast("本局合计必须为 0，当前 " + (sum > 0 ? "+" : "") + sum, true);
+    const allZero = Object.values(deltas).every((v) => v === 0);
+    if (allZero) return toast("本局没有任何分数变化", true);
+    const changes = [];
+    state.players.forEach((p) => {
+      const d = deltas[p.id] || 0;
+      if (d !== 0) changes.push({ name: p.name, delta: d });
+      p.total = round2(p.total + d); p._delta = "";
+    });
+    const snapshotTotals = state.players.map((p) => ({ name: p.name, total: p.total }));
+    state.history.unshift({ round: state.roundNo, time: new Date().toLocaleString("zh-CN"), changes, snapshotTotals });
+    state.roundNo += 1; pushState(); render();
+    document.querySelector("main").scrollTo({ top: 0, behavior: "smooth" });
+    toast("第 " + (state.roundNo - 1) + " 局已结算");
+  }
+  function clearDeltas() { state.players.forEach((p) => (p._delta = "")); render(); }
+  function newRound() {
+    state.players.forEach((p) => (p._delta = ""));
+    if (!confirm("开启新一局？当前未结算的输入将清空（累计分保留）")) return;
+    state.roundNo += 1; pushState(); render(); toast("已开启第 " + state.roundNo + " 局");
+  }
+  function resetAll() {
+    if (!confirm("确定【全部清零】？\n所有玩家、累计分、历史都会删除，无法恢复！")) return;
+    if (!confirm("再次确认：真的要全部清零吗？")) return;
+    state = { players: [], roundNo: 1, history: [] }; pushState(); render(); toast("已全部清零");
+  }
+  function renderHistory() {
+    const box = $("history"); box.innerHTML = "";
+    $("historyCount").textContent = state.history.length ? state.history.length + " 条" : "";
+    if (state.history.length === 0) { box.innerHTML = '<div class="empty" style="padding:20px">暂无历史记录</div>'; return; }
+    state.history.forEach((h) => {
+      const div = document.createElement("div"); div.className = "history-item";
+      const title = document.createElement("div"); title.className = "h-title";
+      title.textContent = "第 " + h.round + " 局 · " + h.time;
+      const scores = document.createElement("div"); scores.className = "h-scores";
+      scores.innerHTML = h.changes.map((c) => {
+        const cls = c.delta > 0 ? "pos" : "neg"; const sign = c.delta > 0 ? "+" : "";
+        return '<span class="' + cls + '">' + escapeHtml(c.name) + " " + sign + c.delta + "</span>";
+      }).join("");
+      div.appendChild(title); div.appendChild(scores); box.appendChild(div);
+    });
+  }
+  function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m])); }
+
+  let toastTimer = null;
+  function toast(msg, isErr) {
+    const el = $("toast"); el.textContent = msg;
+    el.className = "toast show" + (isErr ? " err" : "");
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => (el.className = "toast"), 1800);
+  }
+
+  $("btnAdd").addEventListener("click", addPlayer);
+  $("newName").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addPlayer(); } });
+
+  $("btnQuickAdd").addEventListener("click", () => {
+    let n = state.players.length + 1;
+    let name = "玩家" + n;
+    while (state.players.some((p) => p.name === name)) { n++; name = "玩家" + n; }
+    state.players.push({ id: uid(), name, total: 0 });
+    pushState(); render(); toast("已添加：" + name);
+  });
+  $("btnQuickRemove").addEventListener("click", () => {
+    if (state.players.length === 0) return toast("没有玩家可减少", true);
+    const last = state.players[state.players.length - 1];
+    if (!confirm("移除最后一位玩家「" + last.name + "」？\n累计分 " + last.total + " 将一并移除")) return;
+    state.players = state.players.slice(0, -1); pushState(); render(); toast("已移除：" + last.name);
+  });
+
+  $("btnCommit").addEventListener("click", commitRound);
+  $("btnClearDeltas").addEventListener("click", clearDeltas);
+  $("btnNewRound").addEventListener("click", newRound);
+  $("btnResetAll").addEventListener("click", resetAll);
+
+  // 房间入口按钮
+  $("btnCreate").addEventListener("click", createRoom);
+  $("btnJoin").addEventListener("click", joinRoom);
+  $("btnLeave").addEventListener("click", leaveRoom);
+  $("joinRoomNo").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); joinRoom(); } });
+  $("joinPwd").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); joinRoom(); } });
+
+  // 自动重连上次房间
+  (function autoRejoin() {
+    try {
+      const saved = JSON.parse(localStorage.getItem("scorekeeper_last_room") || "null");
+      if (saved && saved.rid) {
+        enterRoom(saved.rid, saved.pwd || null);
+        return;
+      }
+    } catch (e) {}
+    showLobby();
+  })();
+
+  render();
+})();
+</script>
+
+<script>
+// 注册 Service Worker（PWA 离线支持）
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+</script>
+
+<script>
+// 键盘弹出时隐藏底部栏，避免遮挡内容 / 顶起页面
+(function () {
+  const footer = document.querySelector("footer");
+  const main = document.querySelector("main");
+  function onFocusIn(e) {
+    if (e.target && e.target.tagName === "INPUT") {
+      if (footer) footer.style.display = "none";
+      if (main) main.style.paddingBottom = "40vh";
+    }
+  }
+  function onFocusOut(e) {
+    if (e.target && e.target.tagName === "INPUT") {
+      setTimeout(() => {
+        if (document.activeElement && document.activeElement.tagName === "INPUT") return;
+        if (footer) footer.style.display = "";
+        if (main) main.style.paddingBottom = "";
+      }, 120);
+    }
+  }
+  document.addEventListener("focusin", onFocusIn);
+  document.addEventListener("focusout", onFocusOut);
+})();
+</script>
+
+<script>
+// 广告电话：点击复制号码；长按（或电脑按住）直接拨号
+(function () {
+  const el = document.getElementById("adPhone");
+  if (!el) return;
+  const PHONE = "13350356002";
+  let longPressTimer = null;
+  let longPressed = false;
+
+  function copyPhone() {
+    const done = () => {
+      const t = document.getElementById("toast");
+      if (t) { t.textContent = "已复制：" + PHONE; t.className = "toast show"; clearTimeout(window.__adT); window.__adT = setTimeout(() => (t.className = "toast"), 1800); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(PHONE).then(done).catch(fallback);
+    } else { fallback(); }
+    function fallback() {
+      const ta = document.createElement("textarea");
+      ta.value = PHONE; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); } catch (e) {}
+      document.body.removeChild(ta); done();
+    }
+  }
+
+  function dial() { window.location.href = "tel:" + PHONE; }
+
+  function startPress() {
+    longPressed = false;
+    clearTimeout(longPressTimer);
+    longPressTimer = setTimeout(() => { longPressed = true; dial(); }, 600);
+  }
+  function endPress() {
+    clearTimeout(longPressTimer);
+  }
+
+  el.addEventListener("touchstart", startPress, { passive: true });
+  el.addEventListener("touchend", endPress);
+  el.addEventListener("touchcancel", endPress);
+  el.addEventListener("mousedown", startPress);
+  el.addEventListener("mouseup", endPress);
+  el.addEventListener("mouseleave", endPress);
+
+  el.addEventListener("click", (e) => {
+    e.preventDefault();
+    if (longPressed) { longPressed = false; return; }
+    copyPhone();
+  });
+})();
+</script>
+</body>
+</html>

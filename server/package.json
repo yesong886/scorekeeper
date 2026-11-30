@@ -1,0 +1,17 @@
+{
+  "name": "scorekeeper-server",
+  "version": "1.0.0",
+  "description": "多人计分器后端 - 房间管理 + 实时同步",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "ws": "^8.18.0"
+  }
+}
